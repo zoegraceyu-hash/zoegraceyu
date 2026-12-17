@@ -6,27 +6,11 @@
   font-display: swap;
 }
 
-/* Body text: Libre Caslon Text, a free Caslon revival. */
+/* Body text: Geist Serif by Vercel (SIL Open Font License). */
 @font-face {
-  font-family: "Libre Caslon Text";
-  src: url("assets/fonts/libre-caslon-text-latin-400-normal.woff2") format("woff2");
+  font-family: "Geist Serif";
+  src: url("assets/fonts/geist-serif.woff2") format("woff2");
   font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Libre Caslon Text";
-  src: url("assets/fonts/libre-caslon-text-latin-400-italic.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Libre Caslon Text";
-  src: url("assets/fonts/libre-caslon-text-latin-700-normal.woff2") format("woff2");
-  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
@@ -36,7 +20,7 @@
   --background: #fff;
   --rule: #bbb;
   --quiet: #767676;
-  --font: "Libre Caslon Text", "Big Caslon", Baskerville, Georgia, serif;
+  --font: "Geist Serif", "Times New Roman", Times, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --size: clamp(15px, 5.07vw, 19px); /* the only font size on the page */
   --line: 28px;      /* all vertical spacing is a multiple of this */

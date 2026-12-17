@@ -18,5 +18,5 @@ Run locally with `python3 -m http.server 4173`, then open http://localhost:4173.
 
 ## Fonts
 
-Body text uses Libre Caslon Text (SIL Open Font License), stored in
+Body text uses Geist Serif by Vercel (SIL Open Font License), stored in
 `assets/fonts/` so it doesn't depend on any subscription.

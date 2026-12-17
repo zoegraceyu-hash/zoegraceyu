@@ -1,0 +1,249 @@
+// What's on the shelf, left to right. Sizes are the real objects' in millimetres.
+// Books use assets/shelf/<id>.webp (front cover) and <id>-spine.webp.
+// Albums use <id>.webp, with the spine typed in `ink` on `color`.
+const books = [
+  { id: 'b1', title: 'Fathers and Children', by: 'Ivan Turgenev', width: 127, height: 203, thick: 13, color: '#fcab1b' },
+  { id: 'b2', title: 'A Portrait of Shunkin', by: 'Jun’ichiro Tanizaki', width: 139, height: 190, thick: 12, color: '#b5705a' },
+  { id: 'b10', title: 'The Question of Bruno', by: 'Aleksandar Hemon', width: 132, height: 203, thick: 18, color: '#c4061c' },
+  { id: 'b4', title: 'Rejection', by: 'Tony Tulathimutte', width: 140, height: 210, thick: 23, color: '#3a2c33' },
+  { id: 'b6', title: 'Approaching Eye Level', by: 'Vivian Gornick', width: 135, height: 208, thick: 13, color: '#ff8a1f' },
+  { id: 'b7', title: 'A Woman’s Story', by: 'Annie Ernaux', width: 136, height: 208, thick: 8, color: '#4a3d37' },
+  { id: 'b5', title: 'Letters to a Young Poet', by: 'Rainer Maria Rilke', width: 126, height: 193, thick: 15, color: '#000e1b' },
+  { id: 'b9', title: 'Rodham', by: 'Curtis Sittenfeld', width: 132, height: 203, thick: 27, color: '#c41d1b' },
+];
+const albums = [
+  { id: 'a1', title: 'Bright Flight', by: 'Silver Jews', color: '#68314d', ink: '#fff' },
+  { id: 'a4', title: 'The New Abnormal', by: 'The Strokes', color: '#f8bf15', ink: '#000' },
+  { id: 'a6', title: 'Grace', by: 'Jeff Buckley', color: '#625977', ink: '#fff' },
+  { id: 'a8', title: 'Norman Fucking Rockwell', by: 'Lana del Rey', color: '#c3dd6a', ink: '#000' },
+].map((album) => ({ ...album, width: 125, height: 125, thick: 10.4, album: true }));
+
+const settings = {
+  size: 1.15,      // screen pixels per real millimetre
+  spacing: 18,     // millimetres between neighbours
+  divide: 0,       // millimetres between the last book's cover and the first album
+  isometric: true, // everything turned to the same angle, with no perspective
+  angle: 33,       // that angle, in degrees
+  perspective: 6,  // only used when isometric is false: higher is more dramatic
+  hover: true,     // open things on hover instead of on click (touch screens always tap)
+};
+const TILT = 20; // isometric only: how far we look down on the shelf, in degrees
+const TIGHTEST = { spacing: 4, divide: 20 }; // on narrow screens gaps close up to these before anything shrinks
+
+const shelf = document.querySelector('.shelf');
+const stage = shelf.querySelector('.stage');
+const row = shelf.querySelector('.row');
+const caption = shelf.querySelector('.caption');
+const items = [...books, ...albums];
+
+const div = (className, parent) => {
+  const el = document.createElement('div');
+  el.className = className;
+  parent.append(el);
+  return el;
+};
+
+for (const item of items) {
+  const li = document.createElement('li');
+  li.className = item.album ? 'item album' : 'item';
+  const vars = {
+    width: item.width, height: item.height, thick: item.thick, color: item.color,
+    pages: item.album ? item.color : '#ece5d6',
+    spine: item.album ? `linear-gradient(${item.color}, ${item.color})` : `url("${new URL(`assets/shelf/${item.id}-spine.webp`, document.baseURI)}")`,
+  };
+  for (const key in vars) li.style.setProperty(`--${key}`, vars[key]);
+
+  const box = div('box', li);
+  div('shadow', box);
+  box.setAttribute('role', 'button');
+  box.setAttribute('aria-label', `${item.title} by ${item.by}`);
+  for (const face of ['back', 'edge', 'top', 'cover', 'spine']) item[face] = div(`face ${face}`, box);
+  if (item.album) {
+    const label = div('label', item.spine);
+    label.style.setProperty('--ink', item.ink);
+    const title = document.createElement('b');
+    title.textContent = item.title;
+    label.append(title, ` ${item.by}`);
+  }
+  item.li = li;
+  item.box = box;
+  row.append(li);
+}
+
+let open = -1;
+const canHover = matchMedia('(hover: hover)');
+const hovering = () => settings.hover && canHover.matches;
+let mm;  // pixels per millimetre actually in use
+let gap; // millimetres between objects actually in use
+let lean = 0; // isometric only: sine of the angle, so width * lean is how far a cover shows to the right
+
+// Work out each object's resting centre, with the whole row centred on zero
+function layout() {
+  const limit = document.documentElement.clientWidth - 48;
+  const turn = settings.isometric ? (settings.angle * Math.PI) / 180 : 0;
+  lean = Math.sin(turn);
+  for (const item of items) item.slot = item.thick / Math.cos(turn); // turned objects need a wider slot
+  // The last cover of each group sticks out past its slot
+  const overhang = books.at(-1).width * lean;
+  const thickness = items.reduce((sum, item) => sum + item.slot, 0) + overhang + albums.at(-1).width * lean;
+  const gaps = items.length - 2; // every gap but the divide
+  const room = (limit / settings.size - thickness) / (settings.spacing * gaps + settings.divide || 1);
+  const fit = (key) => Math.min(settings[key], Math.max(settings[key] * room, TIGHTEST[key]));
+  gap = fit('spacing');
+  const divide = fit('divide');
+  const total = thickness + gap * gaps + divide;
+  mm = Math.min(settings.size, limit / total);
+  shelf.style.setProperty('--mm', `${mm}px`);
+  shelf.style.setProperty('--distance', 11000 / settings.perspective);
+  shelf.classList.toggle('isometric', settings.isometric);
+  shelf.style.setProperty('--angle', settings.isometric ? settings.angle : 0);
+  shelf.style.setProperty('--tilt', settings.isometric ? TILT : 0);
+  let edge = -total / 2;
+  items.forEach((item, i) => {
+    item.rest = edge + item.slot / 2;
+    edge += item.slot + (i === books.length - 1 ? overhang + divide : gap);
+  });
+  show(open);
+}
+
+function show(next) {
+  open = next;
+  const chosen = items[open];
+  // A click brings the item to the middle. On hover it opens where it stands, so it stays under the cursor.
+  let centre = 0;
+  if (chosen && hovering()) {
+    const reach = Math.max(0, document.documentElement.clientWidth / mm / 2 - chosen.width / 2 - 10);
+    centre = Math.max(-reach, Math.min(reach, chosen.rest));
+  }
+  items.forEach((item, i) => {
+    // Spines flush with the front of the shelf, whatever the angle
+    let x = item.rest + (item.width / 2) * lean;
+    let z = (-item.width / 2) * Math.sqrt(1 - lean * lean);
+    if (item === chosen) {
+      x = centre;
+      z = 10;
+    } else if (chosen) {
+      const side = Math.sign(i - open);
+      x += side * (chosen.width / 2 + 14 + gap / 2 - chosen.thick / 2) + centre - chosen.rest;
+      if (side < 0) x -= items[open - 1].width * lean; // keep leaning covers clear of the open one
+    }
+    item.li.style.setProperty('--x', x);
+    item.li.style.setProperty('--z', z);
+    item.li.classList.toggle('open', item === chosen);
+    item.box.setAttribute('aria-pressed', item === chosen);
+    item.box.tabIndex = i === Math.max(open, 0) ? 0 : -1; // one tab stop, arrows do the rest
+  });
+  caption.replaceChildren();
+  if (chosen) {
+    const title = document.createElement('em');
+    title.textContent = chosen.title;
+    caption.append(title, ` by ${chosen.by}`);
+  }
+}
+
+const step = (by) => show(open < 0 ? (by > 0 ? 0 : items.length - 1) : Math.min(items.length - 1, Math.max(0, open + by)));
+// Spines are thin on a phone, so a tap that lands in a gap picks the closest one
+function nearest(e) {
+  const box = stage.getBoundingClientRect();
+  const x = (e.clientX - box.left - box.width / 2) / mm;
+  const i = items.reduce((best, item, n) => (Math.abs(item.rest - x) < Math.abs(items[best].rest - x) ? n : best), 0);
+  if (lean) {
+    // Turned covers fill the space to the right of their spine, so pick the last spine passed
+    const last = items.findLastIndex((item) => item.rest - item.slot / 2 <= x);
+    const over = last >= 0 && x - items[last].rest < items[last].width * lean + items[last].thick;
+    const up = (row.getBoundingClientRect().bottom - e.clientY) / mm;
+    return over && up > 0 && up < items[last].height ? last : -1;
+  }
+  const near = Math.abs(items[i].rest - x) < (i === open ? items[i].width / 2 : items[i].thick / 2 + gap);
+  const height = (row.getBoundingClientRect().bottom - e.clientY) / mm;
+  return near && height > 0 && height < items[i].height ? i : -1;
+}
+const indexAt = (target) => items.findIndex((item) => item.li.contains(target));
+
+// Drag or swipe to move along the shelf; a click or tap opens and closes
+let drag = null;
+let dragged = false;
+let pointer = ''; // the kind last pressed; Safari doesn't report it on clicks
+
+stage.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  pointer = e.pointerType;
+  if (row.contains(document.activeElement)) document.activeElement.blur();
+  dragged = false;
+  if (hovering() && e.pointerType === 'mouse') return;
+  drag = { id: e.pointerId, x: e.clientX, from: indexAt(e.target) };
+});
+stage.addEventListener('pointermove', (e) => {
+  if (drag?.id !== e.pointerId) return;
+  const distance = drag.x - e.clientX;
+  if (Math.abs(distance) < (dragged ? 44 : 14)) return;
+  if (!dragged) {
+    dragged = true;
+    stage.setPointerCapture(e.pointerId);
+    if (open < 0 && drag.from >= 0) show(drag.from);
+    else step(Math.sign(distance));
+  } else {
+    step(Math.sign(distance));
+  }
+  drag.x = e.clientX;
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  stage.addEventListener(type, () => {
+    drag = null;
+    setTimeout(() => { dragged = false; }); // after the click this may still trigger
+  });
+}
+
+// On hover, pick by where things stand on the closed shelf, so nothing flickers as they move apart
+stage.addEventListener('pointermove', (e) => {
+  if (!hovering() || e.pointerType !== 'mouse') return;
+  const i = nearest(e);
+  if (i !== open) show(i);
+});
+stage.addEventListener('pointerleave', (e) => {
+  if (hovering() && e.pointerType === 'mouse') show(-1);
+});
+
+stage.addEventListener('click', (e) => {
+  if (dragged || (hovering() && pointer === 'mouse')) return;
+  let i = indexAt(e.target);
+  if (i < 0 && open < 0) i = nearest(e);
+  show(i === open ? -1 : i);
+});
+
+// Sideways trackpad scrolling moves along the shelf; vertical scrolling is left alone
+let wheel = 0;
+let wheelAt = 0;
+stage.addEventListener('wheel', (e) => {
+  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  if (e.timeStamp - wheelAt > 200) wheel = 0;
+  wheelAt = e.timeStamp;
+  wheel += e.deltaX;
+  if (Math.abs(wheel) < 60) return;
+  step(Math.sign(wheel));
+  wheel = 0;
+}, { passive: false });
+
+row.addEventListener('keydown', (e) => {
+  const focused = indexAt(e.target);
+  if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'Escape') show(-1);
+  else if (e.key === 'Enter' || e.key === ' ') show(focused === open ? -1 : focused);
+  else return;
+  e.preventDefault();
+  items[Math.max(open, 0)].box.focus({ preventScroll: true });
+});
+
+layout();
+addEventListener('resize', layout);
+
+// Covers are only fetched once the shelf is getting close
+new IntersectionObserver((entries, observer) => {
+  if (!entries.some((entry) => entry.isIntersecting)) return;
+  observer.disconnect();
+  for (const item of items) {
+    item.cover.style.backgroundImage = `url("assets/shelf/${item.id}.webp")`;
+  }
+}, { rootMargin: '800px' }).observe(stage);

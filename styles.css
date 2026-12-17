@@ -1,0 +1,204 @@
+/* CD spines only. Apple devices use their own system font; others load Inter. */
+@font-face {
+  font-family: "Inter";
+  src: url("assets/fonts/inter-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --text: #111;
+  --background: #fff;
+  --rule: #bbb;
+  --quiet: #767676;
+  --font: "adobe-caslon-pro", "Adobe Caslon Pro", "Big Caslon", Baskerville, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --size: clamp(15px, 5.07vw, 19px); /* the only font size on the page */
+  --line: 28px;      /* all vertical spacing is a multiple of this */
+  --column: min(600px, 100vw - 48px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  padding: calc(var(--line) * 2) 0 calc(var(--line) * 3);
+  overflow-x: clip;
+  background: var(--background);
+  color: var(--text);
+  font: 400 var(--size) / var(--line) var(--font);
+  letter-spacing: -0.02em;
+  font-feature-settings: "kern", "liga", "onum";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+header, main { width: var(--column); margin: 0 auto; }
+
+h1, p, ul { margin: 0 0 var(--line); font: inherit; text-wrap: pretty; }
+
+a {
+  color: inherit;
+  text-decoration: underline 1px var(--rule);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.2s;
+}
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 1px solid var(--text); outline-offset: 3px; }
+
+.ends { display: flex; justify-content: space-between; margin-top: calc(var(--line) / 2); }
+
+/* ---------- Tabs and links ---------- */
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: calc(var(--line) * 3);
+}
+header nav { display: flex; gap: calc(var(--line) * 0.75); }
+header a { color: var(--quiet); text-decoration: none; transition: color 0.2s; }
+header a:hover, header a[aria-current] { color: var(--text); }
+
+/* ---------- Work ---------- */
+
+.works ul { padding: 0; list-style: none; }
+.works li { margin-bottom: calc(var(--line) / 2); text-wrap: pretty; }
+.works span { white-space: nowrap; }
+
+/* ---------- Shelf ----------
+   Every object is sized in real millimetres. --mm is one millimetre on
+   screen, set by shelf.js along with the spacing. */
+
+.shelf {
+  --mm: 1.3px;
+  margin: calc(var(--line) * 2) 0 0;
+}
+
+.stage {
+  width: 100vw;
+  height: calc(var(--mm) * 240);
+  margin-left: calc((var(--column) - 100vw) / 2);
+  overflow: hidden;
+  perspective: calc(var(--mm) * var(--distance, 1100));
+  perspective-origin: 50% 30%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.isometric .stage { height: calc(var(--mm) * 264); perspective: none; }
+
+.row {
+  position: relative;
+  height: calc(100% - var(--mm) * 18);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: rotateX(calc(var(--tilt, 0) * -1deg)); /* Safari flattens the scene without a transform */
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+}
+
+.item, .item * { position: absolute; transform-style: preserve-3d; }
+
+.item {
+  --w: calc(var(--width) * var(--mm));
+  --h: calc(var(--height) * var(--mm));
+  --t: calc(var(--thick) * var(--mm));
+  left: 50%;
+  bottom: 0;
+  transform: translate3d(calc(var(--x) * var(--mm)), 0, calc(var(--z) * var(--mm)));
+  transition: transform 0.9s cubic-bezier(0.25, 1, 0.35, 1);
+}
+
+.box {
+  bottom: 0;
+  transform: rotateX(0deg) rotateY(calc(var(--angle, 0) * -1deg));
+  transition: transform 0.9s cubic-bezier(0.25, 1, 0.35, 1);
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.open .box { transform: rotateX(calc(var(--tilt, 0) * 1deg)) rotateY(-90deg); }
+
+.face { bottom: 0; background: var(--spine) center / 100% 100%; }
+
+.spine, .edge {
+  left: calc(var(--t) / -2);
+  width: var(--t);
+  height: var(--h);
+}
+.spine { transform: translateZ(calc(var(--w) / 2)); }
+.edge { transform: rotateY(180deg) translateZ(calc(var(--w) / 2)); background: var(--pages); }
+
+.cover, .back {
+  left: calc(var(--w) / -2);
+  width: var(--w);
+  height: var(--h);
+}
+.cover { transform: rotateY(90deg) translateZ(calc(var(--t) / 2)); background: var(--color) center / 100% 100%; }
+.back { transform: rotateY(-90deg) translateZ(calc(var(--t) / 2)); background: var(--color); }
+
+.top {
+  left: calc(var(--t) / -2);
+  bottom: calc(var(--h) - var(--w) / 2);
+  width: var(--t);
+  height: var(--w);
+  transform: rotateX(90deg);
+  background: var(--pages);
+}
+
+/* Flat shade on the sides while they face away */
+.cover::after, .back::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0.18;
+  transition: opacity 0.6s;
+}
+.open .cover::after { opacity: 0; }
+
+.shadow {
+  left: calc(var(--t) / -2 - var(--mm) * 14);
+  bottom: calc(var(--w) / -2 - var(--mm) * 14);
+  width: calc(var(--t) + var(--mm) * 28);
+  height: calc(var(--w) + var(--mm) * 28);
+  transform: rotateX(90deg);
+  background: radial-gradient(closest-side, #0004, #0000);
+  pointer-events: none;
+}
+
+/* CDs: flat colour and artwork, with clear plastic along the top */
+.album .top, .album .edge { background: #dfe7ebb3; }
+
+.label {
+  top: 0;
+  left: 0;
+  width: var(--h);
+  height: var(--t);
+  color: var(--ink);
+  font: 400 calc(var(--mm) * 5.4) / var(--t) var(--sans);
+  letter-spacing: -0.01em;
+  text-align: center;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  transform: translateX(var(--t)) rotate(90deg);
+}
+.label b { position: static; font-weight: 800; }
+
+.box:focus-visible .spine, .box:focus-visible .cover { outline: 1px solid var(--text); outline-offset: 2px; }
+
+@media (hover: hover) {
+  .item:not(.open):hover { transform: translate3d(calc(var(--x) * var(--mm)), 0, calc((var(--z) + 8) * var(--mm))); transition-duration: 0.4s; }
+}
+
+.caption { min-height: calc(var(--line) * 2); margin: var(--line) 0 0; text-align: center; text-wrap: balance; }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .item, .box, .cover::after { transition-duration: 0.01s !important; }
+}

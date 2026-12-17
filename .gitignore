@@ -3,3 +3,5 @@
 .claude/
 # Earlier copy of the Squarespace site
 previous/
+.vercel
+.env*

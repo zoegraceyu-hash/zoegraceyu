@@ -6,12 +6,37 @@
   font-display: swap;
 }
 
+/* Body text: Libre Caslon Text, a free Caslon revival. */
+@font-face {
+  font-family: "Libre Caslon Text";
+  src: url("assets/fonts/libre-caslon-text-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Libre Caslon Text";
+  src: url("assets/fonts/libre-caslon-text-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Libre Caslon Text";
+  src: url("assets/fonts/libre-caslon-text-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --text: #111;
   --background: #fff;
   --rule: #bbb;
   --quiet: #767676;
-  --font: "adobe-caslon-pro", "Adobe Caslon Pro", "Big Caslon", Baskerville, Georgia, serif;
+  --font: "Libre Caslon Text", "Big Caslon", Baskerville, Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --size: clamp(15px, 5.07vw, 19px); /* the only font size on the page */
   --line: 28px;      /* all vertical spacing is a multiple of this */

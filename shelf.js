@@ -28,7 +28,8 @@ const settings = {
   hover: true,     // open things on hover instead of on click (touch screens always tap)
 };
 const TILT = 20; // isometric only: how far we look down on the shelf, in degrees
-const TIGHTEST = { spacing: 4, divide: 20 }; // on narrow screens gaps close up to these before anything shrinks
+const TIGHTEST = { spacing: 9, divide: 20 }; // on narrow screens gaps close up to these before anything shrinks
+const CLEAR = 16; // millimetres kept free on each side of the open object
 
 const shelf = document.querySelector('.shelf');
 const stage = shelf.querySelector('.stage');
@@ -76,6 +77,7 @@ const hovering = () => settings.hover && canHover.matches;
 let mm;  // pixels per millimetre actually in use
 let gap; // millimetres between objects actually in use
 let lean = 0; // isometric only: sine of the angle, so width * lean is how far a cover shows to the right
+let stepPx = 80; // touch only: pixels of swipe per object
 
 // Work out each object's resting centre, with the whole row centred on zero
 function layout() {
@@ -103,19 +105,25 @@ function layout() {
     item.rest = edge + item.slot / 2;
     edge += item.slot + (i === books.length - 1 ? overhang + divide : gap);
   });
-  show(open);
+  // How far the shelf slides between one object opening and the next: a swipe of this many pixels
+  // moves along by one, so the books follow the finger
+  let travel = 0;
+  for (let k = 0; k < items.length - 1; k++) travel += Math.abs(positions(k)[k + 1].x - positions(k + 1)[k + 1].x);
+  stepPx = Math.max(48, (travel / (items.length - 1)) * mm);
+  if (motion) settle(true);
+  else show(open);
 }
 
-function show(next) {
-  open = next;
-  const chosen = items[open];
+// Where everything stands, in millimetres, while item k is open (-1: nothing open)
+function positions(k) {
+  const chosen = items[k];
   // A click brings the item to the middle. On hover it opens where it stands, so it stays under the cursor.
   let centre = 0;
   if (chosen && hovering()) {
     const reach = Math.max(0, document.documentElement.clientWidth / mm / 2 - chosen.width / 2 - 10);
     centre = Math.max(-reach, Math.min(reach, chosen.rest));
   }
-  items.forEach((item, i) => {
+  return items.map((item, i) => {
     // Spines flush with the front of the shelf, whatever the angle
     let x = item.rest + (item.width / 2) * lean;
     let z = (-item.width / 2) * Math.sqrt(1 - lean * lean);
@@ -123,12 +131,22 @@ function show(next) {
       x = centre;
       z = 10;
     } else if (chosen) {
-      const side = Math.sign(i - open);
-      x += side * (chosen.width / 2 + 14 + gap / 2 - chosen.thick / 2) + centre - chosen.rest;
-      if (side < 0) x -= items[open - 1].width * lean; // keep leaning covers clear of the open one
+      const side = Math.sign(i - k);
+      x += side * (chosen.width / 2 + CLEAR + gap / 2 - chosen.thick / 2) + centre - chosen.rest;
+      if (side < 0) x -= items[k - 1].width * lean; // keep leaning covers clear of the open one
     }
-    item.li.style.setProperty('--x', x);
-    item.li.style.setProperty('--z', z);
+    return { x, z };
+  });
+}
+
+function show(next) {
+  open = next;
+  const chosen = items[open];
+  const at = positions(open);
+  items.forEach((item, i) => {
+    item.li.style.setProperty('--x', at[i].x);
+    item.li.style.setProperty('--z', at[i].z);
+    item.li.style.removeProperty('--p');
     item.li.classList.toggle('open', item === chosen);
     item.box.setAttribute('aria-pressed', item === chosen);
     item.box.tabIndex = i === Math.max(open, 0) ? 0 : -1; // one tab stop, arrows do the rest
@@ -179,7 +197,7 @@ stage.addEventListener('pointerdown', (e) => {
   pointer = e.pointerType;
   if (row.contains(document.activeElement)) document.activeElement.blur();
   dragged = false;
-  if (hovering() && e.pointerType === 'mouse') return;
+  if ((hovering() && e.pointerType === 'mouse') || e.pointerType === 'touch') return;
   drag = { id: e.pointerId, x: e.clientX, from: indexAt(e.target) };
 });
 stage.addEventListener('pointermove', (e) => {
@@ -216,9 +234,158 @@ stage.addEventListener('pointerleave', (e) => {
 stage.addEventListener('click', (e) => {
   if (dragged || (hovering() && pointer === 'mouse')) return;
   let i = indexAt(e.target);
+  if (pointer === 'touch') {
+    // Taps glide there through the same motion as swipes
+    const current = motion ? (motion.c > 0.5 ? Math.round(motion.f) : -1) : open;
+    if (i < 0 && current < 0) i = nearest(e);
+    glide(i === current ? -1 : i);
+    return;
+  }
   if (i < 0 && open < 0) i = nearest(e);
   show(i === open ? -1 : i);
 });
+
+// ---------- Touch: the shelf follows the finger, then glides to rest ----------
+// motion.f is how far along the shelf we are (2.4 = between the third and fourth objects, mostly the
+// third); motion.c is how open the shelf is (0 closed, 1 open). Both ease towards their targets
+// on a spring, so a flick carries on and slows down naturally.
+let motion = null;
+let frame = 0;
+const STIFF = 120; // spring stiffness; lower is lazier
+const DAMP = 2 * Math.sqrt(STIFF); // critically damped: no wobble at the end
+const last = items.length - 1;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function render() {
+  const { f, c } = motion;
+  const fc = clamp(f, 0, last);
+  const lo = Math.floor(fc);
+  const hi = Math.min(lo + 1, last);
+  const t = fc - lo;
+  const a = positions(lo);
+  const b = positions(hi);
+  const shut = positions(-1);
+  const stretch = (fc - f) * stepPx / mm * 0.5; // past either end the shelf gives a little, like rubber
+  items.forEach((item, i) => {
+    let x = a[i].x + (b[i].x - a[i].x) * t;
+    let z = a[i].z + (b[i].z - a[i].z) * t;
+    x = shut[i].x + (x - shut[i].x) * c + stretch;
+    z = shut[i].z + (z - shut[i].z) * c;
+    const o = ((i === lo ? 1 - t : 0) + (i === hi && hi !== lo ? t : 0)) * c;
+    // Turning lags behind sliding: an object opens once its neighbours have made room, and closes
+    // before they move back in, so covers never pass through each other
+    item.li.style.setProperty('--x', x);
+    item.li.style.setProperty('--z', z);
+    item.li.style.setProperty('--p', o ** 1.8);
+  });
+  const near = Math.round(fc);
+  setCaption(c > 0.5 ? items[near] : null);
+}
+
+function begin(f, c) {
+  if (!motion) {
+    motion = { f, c, vf: 0, vc: 0, tf: f, tc: c, held: false };
+    shelf.classList.add('moving');
+  }
+}
+
+function glide(i) {
+  if (!motion) begin(open < 0 ? Math.max(i, 0) : open, open < 0 ? 0 : 1);
+  if (i < 0) motion.tc = 0;
+  else {
+    if (motion.c < 0.02) { motion.f = i; motion.vf = 0; } // opening from closed: start where tapped
+    motion.tf = i;
+    motion.tc = 1;
+  }
+  run();
+}
+
+function run() {
+  cancelAnimationFrame(frame);
+  let then = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(0.032, (now - then) / 1000);
+    then = now;
+    const m = motion;
+    if (!m) return;
+    if (!m.held) {
+      m.vf += (STIFF * (m.tf - m.f) - DAMP * m.vf) * dt;
+      m.f += m.vf * dt;
+    }
+    m.vc += (STIFF * (m.tc - m.c) - DAMP * m.vc) * dt;
+    m.c = clamp(m.c + m.vc * dt, 0, 1);
+    render();
+    const still = Math.abs(m.tf - m.f) < 0.002 && Math.abs(m.vf) < 0.01 && Math.abs(m.tc - m.c) < 0.002 && Math.abs(m.vc) < 0.01;
+    if (still && !m.held) settle();
+    else frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+}
+
+// Hand back to the ordinary resting state, which is exactly where the motion ended up
+function settle(now) {
+  cancelAnimationFrame(frame);
+  const m = motion;
+  motion = null;
+  show(m.tc < 0.5 ? -1 : clamp(Math.round(now ? m.f : m.tf), 0, last));
+  requestAnimationFrame(() => shelf.classList.remove('moving'));
+}
+
+let touch = null;
+stage.addEventListener('touchstart', (e) => {
+  if (e.touches.length > 1) { touch = null; return; }
+  const p = e.touches[0];
+  touch = { x0: p.clientX, y0: p.clientY, x: p.clientX, way: '', samples: [], from: indexAt(e.target) };
+}, { passive: true });
+
+stage.addEventListener('touchmove', (e) => {
+  if (!touch) return;
+  const p = e.touches[0];
+  if (!touch.way) {
+    const dx = p.clientX - touch.x0;
+    const dy = p.clientY - touch.y0;
+    if (Math.hypot(dx, dy) < 3) return;
+    // Anything closer to sideways than up-and-down belongs to the shelf, and the page stays still
+    touch.way = Math.abs(dx) >= Math.abs(dy) * 0.7 ? 'side' : 'page';
+    if (touch.way === 'side') {
+      dragged = true;
+      const startAt = open >= 0 ? open : touch.from >= 0 ? touch.from : clamp(nearest({ clientX: touch.x0, clientY: touch.y0 }), 0, last);
+      begin(startAt, open >= 0 ? 1 : 0);
+      motion.held = true;
+      motion.tc = 1;
+      motion.raw = motion.f;
+      run();
+    }
+  }
+  if (touch.way !== 'side') return;
+  e.preventDefault();
+  const m = motion;
+  m.raw -= (p.clientX - touch.x) / stepPx;
+  touch.x = p.clientX;
+  // Past the ends the shelf resists
+  m.f = m.raw < 0 ? m.raw * 0.35 : m.raw > last ? last + (m.raw - last) * 0.35 : m.raw;
+  touch.samples.push([e.timeStamp, m.raw]);
+  while (touch.samples.length > 2 && e.timeStamp - touch.samples[0][0] > 100) touch.samples.shift();
+}, { passive: false });
+
+const lift = (e) => {
+  if (touch?.way === 'side' && motion) {
+    const s = touch.samples;
+    let v = 0; // objects per second
+    if (s.length > 1 && e.timeStamp - s.at(-1)[0] < 80) v = (s.at(-1)[1] - s[0][1]) / Math.max(0.016, (s.at(-1)[0] - s[0][0]) / 1000);
+    const m = motion;
+    m.held = false;
+    m.vf = clamp(v, -25, 25);
+    // Where a flick of this speed would coast to, rounded to the nearest object
+    m.tf = clamp(Math.round(m.f + m.vf * 0.16), 0, last);
+    m.f = clamp(m.f, -0.5, last + 0.5);
+    run();
+    setTimeout(() => { dragged = false; }, 50);
+  }
+  touch = null;
+};
+stage.addEventListener('touchend', lift);
+stage.addEventListener('touchcancel', lift);
 
 // Sideways trackpad scrolling moves along the shelf; vertical scrolling is left alone
 let wheel = 0;

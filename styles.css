@@ -78,6 +78,16 @@ header nav { display: flex; gap: calc(var(--line) * 0.75); }
 header a { color: var(--quiet); text-decoration: none; transition: color 0.2s; }
 header a:hover, header a[aria-current] { color: var(--text); }
 
+/* Phones: About / Work stay at the top; Email, X, Instagram and LinkedIn move to the bottom of the page */
+@media (max-width: 560px) {
+  body { display: flex; flex-direction: column; }
+  header { display: contents; }
+  header nav { width: var(--column); margin: 0 auto; }
+  header nav[aria-label="Pages"] { margin-bottom: calc(var(--line) * 3); }
+  main { order: 1; }
+  header nav[aria-label="Links"] { order: 2; margin-top: calc(var(--line) * 4); }
+}
+
 /* ---------- Work ---------- */
 
 .works ul { padding: 0; list-style: none; }
@@ -132,13 +142,15 @@ header a:hover, header a[aria-current] { color: var(--text); }
 
 .box {
   bottom: 0;
-  transform: rotateX(0deg) rotateY(calc(var(--angle, 0) * -1deg));
+  /* --p is how open it is: 0 resting at the shelf's angle, 1 turned to face you */
+  transform: rotateX(calc(var(--tilt, 0) * var(--p) * 1deg)) rotateY(calc((var(--angle, 0) + (90 - var(--angle, 0)) * var(--p)) * -1deg));
   transition: transform 0.9s cubic-bezier(0.25, 1, 0.35, 1);
   cursor: pointer;
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
-.open .box { transform: rotateX(calc(var(--tilt, 0) * 1deg)) rotateY(-90deg); }
+.item { --p: 0; }
+.item.open { --p: 1; }
 
 .face { bottom: 0; background: var(--spine) center / 100% 100%; }
 
@@ -173,10 +185,9 @@ header a:hover, header a[aria-current] { color: var(--text); }
   position: absolute;
   inset: 0;
   background: #000;
-  opacity: 0.18;
+  opacity: calc(0.18 * (1 - var(--p)));
   transition: opacity 0.6s;
 }
-.open .cover::after { opacity: 0; }
 
 .shadow {
   left: calc(var(--t) / -2 - var(--mm) * 14);
@@ -237,6 +248,9 @@ header a:hover, header a[aria-current] { color: var(--text); }
   .caption { max-width: 100%; }
   .has-open .ends a { opacity: 0; pointer-events: none; }
 }
+
+/* While a finger drives the shelf, positions are set every frame, so no transitions */
+.moving .item, .moving .box, .moving .cover::after { transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .item, .box, .cover::after { transition-duration: 0.01s !important; }

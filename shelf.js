@@ -133,12 +133,21 @@ function show(next) {
     item.box.setAttribute('aria-pressed', item === chosen);
     item.box.tabIndex = i === Math.max(open, 0) ? 0 : -1; // one tab stop, arrows do the rest
   });
-  caption.replaceChildren();
-  if (chosen) {
-    const title = document.createElement('em');
-    title.textContent = chosen.title;
-    caption.append(title, ` by ${chosen.by}`);
-  }
+  setCaption(chosen);
+}
+
+// Books' titles take the place of "What I'm reading" on the left, albums' of "What I'm listening to"
+// on the right. The last title stays in place while it fades out.
+function setCaption(item) {
+  shelf.classList.toggle('has-open', !!item);
+  if (!item) return;
+  shelf.dataset.side = item.album ? 'right' : 'left';
+  const title = document.createElement('em');
+  title.textContent = item.title;
+  const by = document.createElement('span');
+  by.className = 'by';
+  by.textContent = ` by ${item.by}`;
+  caption.replaceChildren(title, by);
 }
 
 const step = (by) => show(open < 0 ? (by > 0 ? 0 : items.length - 1) : Math.min(items.length - 1, Math.max(0, open + by)));

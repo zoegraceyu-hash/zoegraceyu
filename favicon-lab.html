@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Favicon lab</title>
+<link rel="icon" id="live-icon" href="data:,">
+<!-- Local-only design tool. Excluded from Vercel deploys by .vercelignore. -->
+<style>
+  @font-face { font-family: "Sorts Mill Goudy"; src: url("assets/fonts/sorts-mill-goudy-regular.woff2") format("woff2"); }
+  :root {
+    --text: #111; --quiet: #767676; --rule: #e3e3e3; --bg: #fff; --panel: #fafafa;
+    --ui: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 var(--ui); }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr) 340px; }
+  @media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); } }
+  h1 { font: 400 28px/1.2 "Sorts Mill Goudy", Georgia, serif; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--quiet); margin: 0 0 24px; }
+  h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--quiet); margin: 28px 0 10px; }
+
+  .hero { display: grid; place-items: center; padding: 40px 0; background: var(--panel); border-radius: 16px; }
+  .hero canvas { width: 240px; height: 240px; }
+  .sizes { display: flex; gap: 24px; align-items: end; margin-top: 20px; flex-wrap: wrap; }
+  .sizes figure { margin: 0; text-align: center; color: var(--quiet); font-size: 12px; }
+  .sizes canvas { display: block; margin: 0 auto 6px; }
+  .on-dark { background: #1f1f1f; padding: 10px; border-radius: 8px; }
+
+  .tabs { display: grid; gap: 10px; }
+  .tabbar { display: flex; align-items: end; gap: 2px; padding: 8px 8px 0; border-radius: 10px 10px 0 0; }
+  .tabbar.light { background: #dee1e6; }
+  .tabbar.dark { background: #202124; }
+  .tab { display: flex; align-items: center; gap: 8px; flex: 0 1 220px; min-width: 0; white-space: nowrap; overflow: hidden; padding: 8px 12px; border-radius: 8px 8px 0 0; font-size: 12px; }
+  .light .tab.active { background: #fff; color: #1f1f1f; }
+  .dark .tab.active { background: #35363a; color: #e8eaed; }
+  .light .tab:not(.active) { color: #5f6368; }
+  .dark .tab:not(.active) { color: #9aa0a6; }
+  .tab canvas { width: 16px; height: 16px; flex: none; }
+  .tab .dot { width: 16px; height: 16px; border-radius: 50%; background: #9aa0a6; opacity: 0.5; flex: none; }
+
+  aside { background: var(--panel); border-radius: 16px; padding: 20px; align-self: start; position: sticky; top: 16px; }
+  aside h2:first-child { margin-top: 0; }
+  .seg { display: flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: #fff; }
+  .seg button { flex: 1; border: 0; background: none; padding: 7px 0; font: inherit; cursor: pointer; color: var(--quiet); }
+  .seg button[aria-pressed="true"] { background: var(--text); color: #fff; }
+  .row { display: grid; grid-template-columns: 84px 1fr 48px; gap: 10px; align-items: center; margin-top: 10px; }
+  .row output { text-align: right; color: var(--quiet); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--text); }
+  .stop { display: grid; grid-template-columns: 36px 1fr 40px 24px; gap: 10px; align-items: center; margin-top: 8px; }
+  .stop input[type=color] { width: 36px; height: 28px; padding: 0; border: 1px solid var(--rule); border-radius: 6px; background: none; cursor: pointer; }
+  .stop output { text-align: right; color: var(--quiet); font-variant-numeric: tabular-nums; }
+  .x { border: 0; background: none; color: var(--quiet); cursor: pointer; font-size: 16px; padding: 0; }
+  .x:disabled { opacity: 0.25; cursor: default; }
+  .btn { border: 1px solid var(--rule); background: #fff; border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  .btn:hover { border-color: #bbb; }
+  .btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .presets button { border: 0; padding: 0; background: none; cursor: pointer; text-align: center; font-size: 10px; color: var(--quiet); }
+  .presets canvas { width: 36px; height: 36px; display: block; margin: 0 auto 3px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Favicon lab</h1>
+    <p class="sub">Design the circle that shows in browser tabs. Local preview only, and this tab's own icon updates live.</p>
+
+    <div class="hero"><canvas id="hero" width="480" height="480" aria-label="Favicon preview"></canvas></div>
+
+    <h2>Actual sizes</h2>
+    <div class="sizes">
+      <figure><canvas data-size="64"></canvas>64px</figure>
+      <figure><canvas data-size="32"></canvas>32px</figure>
+      <figure><canvas data-size="16"></canvas>16px · tab size</figure>
+      <figure class="on-dark"><canvas data-size="32"></canvas><span style="color:#aaa">on dark</span></figure>
+      <figure class="on-dark"><canvas data-size="16"></canvas><span style="color:#aaa">16px</span></figure>
+    </div>
+
+    <h2>In a browser tab</h2>
+    <div class="tabs">
+      <div class="tabbar light">
+        <div class="tab"><span class="dot"></span>Inbox</div>
+        <div class="tab active"><canvas data-size="16"></canvas>Zoe Yu</div>
+        <div class="tab"><span class="dot"></span>The New Yorker</div>
+      </div>
+      <div class="tabbar dark">
+        <div class="tab"><span class="dot"></span>Inbox</div>
+        <div class="tab active"><canvas data-size="16"></canvas>Zoe Yu</div>
+        <div class="tab"><span class="dot"></span>The New Yorker</div>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <h2>Presets</h2>
+    <div class="presets" id="presets"></div>
+
+    <h2>Gradient</h2>
+    <div class="seg" id="type">
+      <button data-type="linear">Linear</button>
+      <button data-type="radial">Radial</button>
+      <button data-type="conic">Conic</button>
+    </div>
+    <div class="row" data-for="linear conic"><span>Angle</span><input type="range" id="angle" min="0" max="360" step="1"><output></output></div>
+    <div class="row" data-for="radial conic"><span>Centre ↔</span><input type="range" id="cx" min="0" max="100" step="1"><output></output></div>
+    <div class="row" data-for="radial conic"><span>Centre ↕</span><input type="range" id="cy" min="0" max="100" step="1"><output></output></div>
+    <div class="row" data-for="radial"><span>Spread</span><input type="range" id="spread" min="20" max="150" step="1"><output></output></div>
+
+    <h2>Colours</h2>
+    <div id="stops"></div>
+    <div class="actions">
+      <button class="btn" id="add">+ Add colour</button>
+      <button class="btn" id="reverse">Reverse</button>
+      <button class="btn" id="random">Surprise me</button>
+    </div>
+
+    <h2>Done?</h2>
+    <div class="actions">
+      <button class="btn primary" id="copy">Copy settings</button>
+    </div>
+    <p class="sub" style="margin:8px 0 0">Paste the settings to Claude to make it the real favicon.</p>
+  </aside>
+</main>
+
+<script>
+const PRESETS = [
+  { name: "Dusk", type: "linear", angle: 160, stops: [["#ffb38a", 0], ["#e8637a", 55], ["#6b4ba1", 100]] },
+  { name: "Peach", type: "radial", cx: 30, cy: 28, spread: 95, stops: [["#fff1dc", 0], ["#ffb385", 55], ["#e86a4a", 100]] },
+  { name: "Ink", type: "radial", cx: 35, cy: 30, spread: 100, stops: [["#5a6b8c", 0], ["#1d2333", 70], ["#0b0d14", 100]] },
+  { name: "Rodham", type: "linear", angle: 135, stops: [["#ff6a3d", 0], ["#c41d1b", 100]] },
+  { name: "Lana", type: "linear", angle: 200, stops: [["#c3dd6a", 0], ["#7fb6c9", 60], ["#3d5a80", 100]] },
+  { name: "Paper", type: "radial", cx: 35, cy: 30, spread: 110, stops: [["#ffffff", 0], ["#ece5d6", 60], ["#cbbd9f", 100]] },
+  { name: "Sorbet", type: "conic", angle: 0, cx: 50, cy: 50, stops: [["#ffd6e0", 0], ["#ffe8b5", 33], ["#c8f0d8", 66], ["#ffd6e0", 100]] },
+  { name: "Ember", type: "radial", cx: 50, cy: 65, spread: 90, stops: [["#ffd36b", 0], ["#ff7a1f", 45], ["#8a1c12", 100]] },
+  { name: "Sea", type: "linear", angle: 180, stops: [["#a8e6ef", 0], ["#3a8fb7", 60], ["#14365c", 100]] },
+  { name: "Plum", type: "linear", angle: 150, stops: [["#f2b8c6", 0], ["#68314d", 100]] },
+  { name: "Mono", type: "radial", cx: 35, cy: 30, spread: 100, stops: [["#9a9a9a", 0], ["#111111", 100]] },
+  { name: "Aura", type: "conic", angle: 210, cx: 40, cy: 40, stops: [["#ffb38a", 0], ["#f6a6d8", 30], ["#9fb6ff", 60], ["#b8f0d0", 85], ["#ffb38a", 100]] },
+];
+const KEY = "favicon-lab";
+const clone = (o) => JSON.parse(JSON.stringify(o));
+let s = { type: "linear", angle: 160, cx: 50, cy: 50, spread: 100, stops: clone(PRESETS[0].stops) };
+try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+
+// Draw the circle on any canvas at any size
+function paint(canvas, px, st = s) {
+  const dpr = Math.max(2, devicePixelRatio || 1);
+  if (px) { canvas.width = px * dpr; canvas.height = px * dpr; canvas.style.width = canvas.style.height = px + "px"; }
+  const n = canvas.width, c = canvas.getContext("2d");
+  c.clearRect(0, 0, n, n);
+  let g;
+  const stops = [...st.stops].sort((a, b) => a[1] - b[1]);
+  if (st.type === "linear") {
+    const a = ((st.angle - 90) * Math.PI) / 180, r = n / 2;
+    g = c.createLinearGradient(r - Math.cos(a) * r, r - Math.sin(a) * r, r + Math.cos(a) * r, r + Math.sin(a) * r);
+  } else if (st.type === "radial") {
+    const x = (st.cx / 100) * n, y = (st.cy / 100) * n;
+    g = c.createRadialGradient(x, y, 0, x, y, (st.spread / 100) * n);
+  } else {
+    g = c.createConicGradient(((st.angle - 90) * Math.PI) / 180, (st.cx / 100) * n, (st.cy / 100) * n);
+  }
+  for (const [color, pos] of stops) g.addColorStop(pos / 100, color);
+  c.beginPath();
+  c.arc(n / 2, n / 2, n / 2, 0, Math.PI * 2);
+  c.fillStyle = g;
+  c.fill();
+}
+
+const $ = (id) => document.getElementById(id);
+const stopsBox = $("stops");
+
+function renderControls() {
+  document.querySelectorAll("#type button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.type === s.type));
+  document.querySelectorAll("[data-for]").forEach((row) => row.classList.toggle("hidden", !row.dataset.for.split(" ").includes(s.type)));
+  for (const k of ["angle", "cx", "cy", "spread"]) {
+    $(k).value = s[k];
+    $(k).nextElementSibling.textContent = k === "angle" ? s[k] + "°" : s[k] + "%";
+  }
+  stopsBox.replaceChildren(...s.stops.map((stop, i) => {
+    const row = document.createElement("div");
+    row.className = "stop";
+    row.innerHTML = `<input type="color" value="${stop[0]}" aria-label="Colour ${i + 1}"><input type="range" min="0" max="100" value="${stop[1]}" aria-label="Position ${i + 1}"><output>${stop[1]}%</output><button class="x" aria-label="Remove colour ${i + 1}" ${s.stops.length <= 2 ? "disabled" : ""}>×</button>`;
+    const [color, pos, out, del] = row.children;
+    color.addEventListener("input", () => { s.stops[i][0] = color.value; update(false); });
+    pos.addEventListener("input", () => { s.stops[i][1] = +pos.value; out.textContent = pos.value + "%"; update(false); });
+    del.addEventListener("click", () => { s.stops.splice(i, 1); update(); });
+    return row;
+  }));
+}
+
+function update(rebuild = true) {
+  if (rebuild) renderControls();
+  paint($("hero"));
+  document.querySelectorAll("canvas[data-size]").forEach((cv) => paint(cv, +cv.dataset.size));
+  const icon = document.createElement("canvas");
+  icon.width = icon.height = 64;
+  paint(icon);
+  $("live-icon").href = icon.toDataURL("image/png");
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+}
+
+// Presets
+$("presets").append(...PRESETS.map((p) => {
+  const b = document.createElement("button");
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 72;
+  paint(cv, 0, { cx: 50, cy: 50, spread: 100, angle: 0, ...p });
+  b.append(cv, p.name);
+  b.addEventListener("click", () => { s = { cx: 50, cy: 50, spread: 100, angle: 0, ...clone(p) }; delete s.name; update(); });
+  return b;
+}));
+
+document.querySelectorAll("#type button").forEach((b) => b.addEventListener("click", () => { s.type = b.dataset.type; update(); }));
+for (const k of ["angle", "cx", "cy", "spread"]) {
+  $(k).addEventListener("input", () => { s[k] = +$(k).value; $(k).nextElementSibling.textContent = k === "angle" ? s[k] + "°" : s[k] + "%"; update(false); });
+}
+$("add").addEventListener("click", () => {
+  const sorted = [...s.stops].sort((a, b) => a[1] - b[1]);
+  s.stops.push([sorted.at(-1)[0], Math.min(100, Math.round((sorted.at(-2)?.[1] ?? 0) / 2 + 50))]);
+  update();
+});
+$("reverse").addEventListener("click", () => { s.stops = s.stops.map(([c, p]) => [c, 100 - p]); update(); });
+$("random").addEventListener("click", () => {
+  const h = Math.random() * 360, hsl = (hh, sat, l) => {
+    const a = sat * Math.min(l, 1 - l), f = (n) => { const k = (n + hh / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+    return "#" + [f(0), f(8), f(4)].map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+  };
+  const types = ["linear", "radial", "conic"];
+  s.type = types[Math.floor(Math.random() * 3)];
+  s.angle = Math.round(Math.random() * 360);
+  s.cx = 30 + Math.round(Math.random() * 40); s.cy = 30 + Math.round(Math.random() * 40); s.spread = 80 + Math.round(Math.random() * 40);
+  const spread = 30 + Math.random() * 90;
+  s.stops = [[hsl(h, 0.85, 0.82), 0], [hsl((h + spread / 2) % 360, 0.75, 0.6), 50], [hsl((h + spread) % 360, 0.7, 0.38), 100]];
+  if (s.type === "conic") s.stops.push([s.stops[0][0], 100]), (s.stops[2][1] = 70);
+  update();
+});
+$("copy").addEventListener("click", async (e) => {
+  const text = "Favicon settings: " + JSON.stringify(s);
+  try { await navigator.clipboard.writeText(text); e.target.textContent = "Copied ✓"; }
+  catch { prompt("Copy these settings:", text); }
+  setTimeout(() => (e.target.textContent = "Copy settings"), 1500);
+});
+
+update();
+</script>
+</body>
+</html>

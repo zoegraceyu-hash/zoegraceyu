@@ -5,3 +5,5 @@
 previous/
 .vercel
 .env*
+# Local videos
+recordings/

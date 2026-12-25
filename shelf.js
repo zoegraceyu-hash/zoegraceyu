@@ -14,7 +14,7 @@ const books = [
 const albums = [
   { id: 'a1', title: 'Bright Flight', by: 'Silver Jews', color: '#68314d', ink: '#fff' },
   { id: 'a4', title: 'The New Abnormal', by: 'The Strokes', color: '#f8bf15', ink: '#000' },
-  { id: 'a6', title: 'Grace', by: 'Jeff Buckley', color: '#625977', ink: '#fff' },
+  { id: 'a9', title: 'Heaven or Las Vegas', by: 'Cocteau Twins', color: '#2e3478', ink: '#a8e05a' },
   { id: 'a8', title: 'Norman Fucking Rockwell', by: 'Lana del Rey', color: '#c3dd6a', ink: '#000' },
 ].map((album) => ({ ...album, width: 125, height: 125, thick: 10.4, album: true }));
 
